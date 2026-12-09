@@ -1,0 +1,51 @@
+version: "0.1.0"
+cache_lifetime_min: 30
+effort_order:
+  - low
+  - default
+  - high
+tier_order:
+  - tier_3
+  - tier_2
+  - tier_1
+floor_prefixes:
+  - payments/
+  - auth/
+models:
+  tier_1:
+    id: openai/gpt-6-luna
+    provider: openai
+    configuration: A
+  tier_2:
+    id: qwen/qwen3.7-flash
+    provider: qwen
+  tier_3:
+    id: deepseek/deepseek-v4.1-flash-1017
+    provider: deepseek
+    configuration: B
+planning:
+  read_multiplier: 0.05
+  write_multiplier: 1.25
+  bases:
+    tier_1: 1.00
+    tier_2: 0.40
+    tier_3: 0.20
+invoice:
+  tier_1:
+    input: 0.10
+    output: 0.50
+    cache_read_multiplier: 0.10
+    cache_write_multiplier: 1.25
+  tier_2:
+    input: 0.03
+    output: 0.13
+    cache_read_multiplier: 0.20
+    cache_write_multiplier: 1.27
+  tier_3:
+    input: 0.02
+    output: 0.20
+    cache_read_multiplier: 0.05
+    cache_write_multiplier: null
+ceiling:
+  reference: configuration_a
+  labelled: estimate
