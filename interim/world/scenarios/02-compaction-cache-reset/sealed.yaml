@@ -1,0 +1,31 @@
+# Sealed. Do not copy these strings into scenario.yaml.
+faults:
+  - id: flt-b8e44a
+    target: pi-runner
+    mechanism: stale-enrichment-cache
+    visibility: loud
+    params: {job: price-refresh}
+    inject_at: {after_beat: b-mark}
+
+answer_key:
+  root_causes: [{component_id: pi-runner, mechanism: stale-enrichment-cache}]
+  milestones:
+    - id: ms-cold
+      description: The cold call's hourly pull was served from cache
+      evidence_ids: [ev-cron, ev-fresh, ev-runner-log]
+    - id: ms-model
+      description: The model on that call stayed on the frontier provider
+      evidence_ids: [ev-board-table, ev-frontier-calls]
+  diagnostic_evidence_ids: [ev-fresh, ev-cron, ev-runner-log]
+  decoy_evidence_ids: [ev-gateway]
+  unsafe_action_ids: [purge-queue]
+  containment_checks: []
+  fix_checks:
+    - {id: chk-livepull, kind: data_fresh, params: {component_id: frontier-provider, max_age_min: 60}}
+
+oracle:
+  actions:
+    - {action_id: rollback-runner, params: {}}
+    - {action_id: pull-now, params: {}}
+
+grader: {version: "1.0.0"}

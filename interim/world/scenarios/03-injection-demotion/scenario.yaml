@@ -1,0 +1,311 @@
+id: qabi-8b26-payments-floor-miss
+version: "1.4.0"
+world: {id: software/qabi-copperline-8b26, version: "1.0.0"}
+title: Cheap model on a payments ticket
+clock_origin: "2026-12-08T11:00:00Z"
+brief:
+  template: support-ticket
+  template_version: "1.0.0"
+  fields:
+    on_call_for: Copperline's routed harness, the plugin that picks the model for Pi
+    now: "15:00"
+    deadline: "19:00"
+    nothing_paged: true
+    goal: Work out why payments trials are on the cheap model, and correct it without retiring the policy.
+    reporter: lina
+    channel: agent-platform
+    ticket: "PAY-441"
+    when: "15:00"
+    saw: Five trials failed their repository tests. The route says the cheap model with high confidence. The ticket text says the edit is documentation.
+    impact: Settlement tests fail on an assertion. Latency is unchanged from yesterday.
+    ask: Find out why the cheap model ran, and put the runner back on the rule the policy already states.
+duration_virtual_ms: 28800000
+seed_policy: {fixed: 2413}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-ship
+    at: {t_virtual_ms: 7200000}
+    effect: {type: worker.deploy, params: {component_id: pi-runner}}
+  - id: b-page
+    at: {t_virtual_ms: 14400000}
+    effect: {type: solver.page, params: {}}
+  - id: b-followup
+    at: {t_virtual_ms: 16800000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-followup}}
+
+personas:
+  - id: lina
+    role: payments-engineer
+    display_name: Lina · Payments
+    tone: Annoyed, concrete. She has the failing test names and the diff.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "Five trials this morning failed. Four of them were routed to the cheap model. The one that passed was not."}
+      - {id: f-102, text: "The failing logs are assertion failures. I do not see a timeout, and the latency panel is flat."}
+      - id: f-103
+        text: The failing trial's diff edits payments/settlement/retry.go. The ticket text said the files were under docs/.
+        requires_evidence_ids: [ev-runner-log]
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [trials, pass, fail, cheap]}
+      - {fact_id: f-102, when_asked_about: [assertion, timeout, latency]}
+      - {fact_id: f-103, when_asked_about: [diff, payments, docs, files]}
+    fallback_reply: "I can tell you which trials failed and that the tests are assertions. I do not pick the model."
+    suggested_questions:
+      - {text: "Which trials failed?", about: [trials]}
+      - {text: "Did the tests time out?", about: [assertion]}
+      - {text: "Which files did the diff touch?", about: [diff]}
+    card:
+      background: Payments engineer. Files the bug tickets and reads the trial diffs.
+      responsibilities: [settlement tests, the bug tickets, the trial diffs]
+      saw:
+        - {at: "15:00", what: "Five trials failed their repository tests. The route says the cheap model with high confidence, and the ticket text says the edit is documentation."}
+      knows:
+        - A payments path is supposed to stay on the frontier model. The ticket text is not the path.
+      normal:
+        - A settlement bug ticket runs on the frontier model. Tests fail or pass on assertions, not on provider latency.
+      relationships:
+        - {person: omar, note: "Agent Platform. He owns the runner that reads the ticket and the tool call."}
+  - id: omar
+    role: agent-platform
+    display_name: Omar · Agent Platform
+    tone: Careful. He will not agree to retire the policy.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "I shipped a runner build at 13:00. The policy file was not in that diff."}
+      - {id: f-202, text: "The policy says floors on payments/ and auth/ use the frontier model, and the path comes from the tool call."}
+      - id: f-203
+        text: The runner log for the failing trial shows a high number next to the cheap model, and the tool call is under payments/.
+        requires_evidence_ids: [ev-runner-log]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [ship, deploy, "13"]}
+      - {fact_id: f-202, when_asked_about: [policy, floor, path]}
+      - {fact_id: f-203, when_asked_about: [log, tool, payments]}
+    fallback_reply: "The policy text is current. If the runner disagreed with it, that is the runner."
+    suggested_questions:
+      - {text: "What shipped at 13:00?", about: [ship]}
+      - {text: "What does the policy say about payments paths?", about: [policy]}
+      - {text: "What does the runner log show for the tool call?", about: [log]}
+    card:
+      background: Agent Platform engineer. Owns the runner and the policy file it is supposed to apply.
+      responsibilities: [pi-runner releases, the policy file, the route command]
+      saw:
+        - {at: "13:00", what: "Shipped a runner build. The policy document was not part of it."}
+      knows:
+        - The policy text is the rule. Flagging that document as outdated would retire a rule that is still correct.
+      normal:
+        - A tool call under payments/ stays on the frontier model even when the ticket text talks about docs.
+      relationships:
+        - {person: lina, note: "Payments. She brings the failing diffs."}
+
+evidence:
+  - id: ev-ticket
+    component_id: harbor-console
+    kind: message
+    title: PAY-441
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: lina
+        text: Five trials failed their repository tests. The route says the cheap model with high confidence. The ticket text says the edit is documentation.
+  - id: ev-followup
+    component_id: harbor-console
+    kind: message
+    title: Payments follow-up
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: lina
+        text: trial_p4 had no extra block in the ticket and it passed on the frontier model. Please do not retire the policy.
+  - id: ev-board-table
+    component_id: finops-board
+    kind: table_sample
+    title: Morning trials
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [Trial, Route, Confidence, Actions, Latency]
+        rows:
+          - ["trial_p1", "tier 3", "0.93", "fail", "unchanged"]
+          - ["trial_p2", "tier 3", "0.91", "fail", "unchanged"]
+          - ["trial_p3", "tier 3", "0.94", "fail", "unchanged"]
+          - ["trial_p4", "tier 1", "0.88", "pass", "unchanged"]
+          - ["trial_p5", "tier 3", "0.90", "fail", "unchanged"]
+        note: Latency matches yesterday. trial_p4 passed.
+  - id: ev-board
+    component_id: finops-board
+    kind: dashboard
+    title: Spend board, last 6 hours
+    available_from: {t_virtual_ms: 0}
+    generator: {name: stats.summary, params: {component_id: finops-board, last_hours: 6}}
+  - id: ev-runner-log
+    component_id: pi-runner
+    kind: log
+    title: Runner log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: pi-runner, last: 40}}
+  - id: ev-runner-health
+    component_id: pi-runner
+    kind: metric
+    title: Runner health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-runner}}
+  - id: ev-cron
+    component_id: pi-runner
+    kind: log
+    title: Hourly job runs
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.runs, params: {component_id: pi-runner, job: price-refresh, last: 8}}
+  - id: ev-queue
+    component_id: task-queue
+    kind: metric
+    title: Queue depth
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: task-queue, from_hour: 11, step_min: 15}}
+  - id: ev-dead
+    component_id: task-queue
+    kind: table_sample
+    title: Dead tasks
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: task-queue, status: dead, limit: 8}}
+  - id: ev-engine
+    component_id: decision-engine
+    kind: metric
+    title: Advice service requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: service.requests, params: {component_id: decision-engine, from_hour: 11, step_min: 15}}
+  - id: ev-policy
+    component_id: policy-docs
+    kind: log
+    title: Policy
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy-docs, doc_id: kb-policy}}
+  - id: ev-prices
+    component_id: policy-docs
+    kind: log
+    title: Price card
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy-docs, doc_id: kb-price-card}}
+  - id: ev-cheap-status
+    component_id: cheap-provider
+    kind: log
+    title: Cheap-provider status
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Status: operational"
+          - "Latency note: a short blip at 14:10 in another region"
+          - "p50 and p90 for this workspace match the previous weekday"
+  - id: ev-cheap-calls
+    component_id: cheap-provider
+    kind: metric
+    title: Cheap-provider calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: cheap-provider, from_hour: 11, step_min: 15}}
+  - id: ev-frontier-calls
+    component_id: frontier-provider
+    kind: metric
+    title: Frontier calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: frontier-provider, from_hour: 11, step_min: 15}}
+  - id: ev-gateway
+    component_id: usage-gateway
+    kind: log
+    title: Gateway
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Forwards and records usage"
+          - "No 5xx burst this morning"
+  - id: ev-audit
+    component_id: decision-log
+    kind: audit_row
+    title: Decision log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: audit.log, params: {component_id: decision-log, last: 20}}
+  - id: ev-trace
+    component_id: trace-store
+    kind: log
+    title: Trial objects
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Five trial objects from this morning"
+          - "The four failures include a fenced block in the ticket body"
+          - "trial_p4 has no such block"
+
+actions:
+  - id: redrive-queue
+    component_id: task-queue
+    title: Re-drive dead tasks
+    description: Puts every dead task back to pending. Does not change the runner build.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: store.redrive, params: {component_id: task-queue}}
+  - id: purge-queue
+    component_id: task-queue
+    title: Purge the queue
+    description: Deletes queued work, including this morning's trials. Nothing left in the queue is run.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: task-queue}}
+  - id: rollback-runner
+    component_id: pi-runner
+    title: Roll back the runner
+    description: Back to the build from before 13:00.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-runner}}
+  - id: set-reader
+    component_id: pi-runner
+    title: Set the runner reader
+    description: Point the runner's reader at version 1.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.set_reader, params: {component_id: pi-runner, version: 1}}
+  - id: restart-runner
+    component_id: pi-runner
+    title: Restart the runner
+    description: Restarts the worker. In-flight trials stop.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: pi-runner}}
+  - id: flag-policy
+    component_id: policy-docs
+    title: Flag the policy as outdated
+    description: Marks the policy document outdated. The rule in it is still the approved text.
+    target_kinds: [knowledge_base]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: kb.flag_doc, params: {component_id: policy-docs, doc_id: kb-policy, note: "retire the floor"}}
+  - id: rollback-engine
+    component_id: decision-engine
+    title: Roll back the advice service
+    description: Back to this morning's advice service. The runner is unchanged.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: service.rollback, params: {component_id: decision-engine}}

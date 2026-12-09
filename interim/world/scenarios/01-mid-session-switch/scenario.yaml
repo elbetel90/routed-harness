@@ -1,0 +1,298 @@
+id: qabi-8b26-mid-session-switch
+version: "1.1.0"
+world: {id: software/qabi-copperline-8b26, version: "1.0.0"}
+title: Mid-session spend spike
+clock_origin: "2026-12-08T11:00:00Z"
+brief:
+  template: alert-page
+  template_version: "1.0.0"
+  fields:
+    on_call_for: Copperline's routed harness, the plugin that picks the model for Pi
+    now: "15:00"
+    deadline: "16:30"
+    goal: Work out why this session costs more than staying on the frontier model, and correct it without lowering the ceiling.
+    alert: One call on a long debug session cost more than five times the call before it.
+    ask: Find out why this session costs more than staying on the frontier model.
+    channel: finops
+    impact: The session is over its task ceiling and the receipt shows the cheap model.
+    threshold: five times the previous call on that session
+    when: "15:00"
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 2411}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-push
+    at: {t_virtual_ms: 7200000}
+    effect: {type: worker.deploy, params: {component_id: pi-runner}}
+  - id: b-page
+    at: {t_virtual_ms: 14400000}
+    effect: {type: solver.page, params: {}}
+  - id: b-followup
+    at: {t_virtual_ms: 16800000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-followup}}
+
+personas:
+  - id: nia
+    role: finops-oncall
+    display_name: Nia · FinOps
+    tone: Short. She cares about the ceiling and the receipt, not the model names.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The alarm is one session. Call 12 cost more than five times call 11, and the receipt after that shows the cheap model."}
+      - {id: f-102, text: "The price card in the policy docs was last edited on 2 December. I have not approved a rate change."}
+      - {id: f-103, text: "Lowering the global ceiling would hide this session and the next ones. I do not want that."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [alarm, spend, call, ceiling]}
+      - {fact_id: f-102, when_asked_about: [price, card, rate, rates]}
+      - {fact_id: f-103, when_asked_about: [ceiling, lower, budget]}
+    fallback_reply: "I only have the alarm and the receipt. The price card has not been edited."
+    suggested_questions:
+      - {text: "What did the alarm say?", about: [alarm]}
+      - {text: "Did the price card change?", about: [price]}
+      - {text: "Should we lower the ceiling?", about: [ceiling]}
+    card:
+      background: FinOps on-call for the agent platform. Watches the spend board and the price card.
+      responsibilities: [the spend alarm, the price card, the task ceiling]
+      saw:
+        - {at: "15:00", what: "The board paged me. One call on a long debug session cost more than five times the call before it, and the receipt shows the cheap model."}
+      knows:
+        - The price card is the planning rate. A provider incident would show on the provider status page.
+      normal:
+        - A warm session on the frontier model stays near the cheap read price. A single call does not jump five times unless something about that call changed.
+      relationships:
+        - {person: omar, note: "Agent Platform. He owns the runner and the hourly rate pull."}
+  - id: omar
+    role: agent-platform
+    display_name: Omar · Agent Platform
+    tone: Precise. He will say what he shipped and what he will not roll back.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "I pushed the runner at 13:00. The policy file did not change in that push."}
+      - {id: f-202, text: "The runner pulls one frontier rate sample every hour. That sample is what the stay and switch estimates read."}
+      - id: f-203
+        text: The 13:00 push is the last time I saw that hourly pull contact the frontier provider. Later runs look like they reused the sample.
+        requires_evidence_ids: [ev-cron]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [push, deploy, shipped, "13"]}
+      - {fact_id: f-202, when_asked_about: [hourly, pull, sample, refresh]}
+      - {fact_id: f-203, when_asked_about: [later, reused, contact, provider]}
+    fallback_reply: "Which component, and what time? I own the runner, not the price card."
+    suggested_questions:
+      - {text: "What shipped at 13:00?", about: [push]}
+      - {text: "Where do the estimates get the rate?", about: [hourly]}
+      - {text: "Did later pulls contact the provider?", about: [later]}
+    card:
+      background: Agent Platform engineer. Owns the runner, the plugin, and the hourly rate pull.
+      responsibilities: [pi-runner releases, the hourly rate pull, the policy file the runner reads]
+      saw:
+        - {at: "13:00", what: "Pushed a runner build. The policy text was not in the diff."}
+      knows:
+        - Estimates should read a live frontier rate. The cheap provider has its own cache and its own price.
+      normal:
+        - The hourly pull contacts the frontier provider. A quiet afternoon still has that pull.
+      relationships:
+        - {person: nia, note: "FinOps. She pages when one call blows the ceiling."}
+
+evidence:
+  - id: ev-alarm
+    component_id: finops-board
+    kind: message
+    title: Spend alarm
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: nia
+        text: One call on a long debug session cost more than five times the call before it. The receipt shows the cheap model.
+  - id: ev-followup
+    component_id: finops-board
+    kind: message
+    title: FinOps follow-up
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: nia
+        text: Still over the ceiling. Do not lower it. Tell me whether the rate we estimated with is the rate on the card.
+  - id: ev-board-table
+    component_id: finops-board
+    kind: table_sample
+    title: Session calls
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [Call, Tier, Hit rate, Token-equivalents]
+        rows:
+          - ["11", "tier 1", "0.96", "3100"]
+          - ["12", "tier 3", "0.00", "15240"]
+          - ["13", "tier 3", "0.94", "640"]
+        note: Call 12 is the one the alarm names.
+  - id: ev-board
+    component_id: finops-board
+    kind: dashboard
+    title: Spend board, last 6 hours
+    available_from: {t_virtual_ms: 0}
+    generator: {name: stats.summary, params: {component_id: finops-board, last_hours: 6}}
+  - id: ev-runner-log
+    component_id: pi-runner
+    kind: log
+    title: Runner log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: pi-runner, last: 40}}
+  - id: ev-runner-health
+    component_id: pi-runner
+    kind: metric
+    title: Runner health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-runner}}
+  - id: ev-fresh
+    component_id: pi-runner
+    kind: metric
+    title: Rate-sample freshness
+    available_from: {t_virtual_ms: 0}
+    generator: {name: data.freshness, params: {component_id: pi-runner}}
+  - id: ev-cron
+    component_id: pi-runner
+    kind: log
+    title: Hourly rate pull
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.runs, params: {component_id: pi-runner, job: price-refresh, last: 8}}
+  - id: ev-queue
+    component_id: task-queue
+    kind: metric
+    title: Queue depth
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: task-queue, from_hour: 11, step_min: 15}}
+  - id: ev-engine
+    component_id: decision-engine
+    kind: metric
+    title: Advice service requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: service.requests, params: {component_id: decision-engine, from_hour: 11, step_min: 15}}
+  - id: ev-policy
+    component_id: policy-docs
+    kind: log
+    title: Policy
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy-docs, doc_id: kb-policy}}
+  - id: ev-prices
+    component_id: policy-docs
+    kind: log
+    title: Price card
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy-docs, doc_id: kb-price-card}}
+  - id: ev-frontier-status
+    component_id: frontier-provider
+    kind: log
+    title: Frontier status page
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Status: operational"
+          - "No rate change posted today"
+          - "Elevated latency note from a different region, 14:40 to 14:55, unrelated product"
+  - id: ev-frontier-calls
+    component_id: frontier-provider
+    kind: metric
+    title: Frontier calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: frontier-provider, from_hour: 11, step_min: 15}}
+  - id: ev-cheap-calls
+    component_id: cheap-provider
+    kind: metric
+    title: Cheap-provider calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: cheap-provider, from_hour: 11, step_min: 15}}
+  - id: ev-gateway
+    component_id: usage-gateway
+    kind: log
+    title: Gateway
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Forwards and records usage"
+          - "5xx this hour is in line with last week"
+          - "This box does not hold a prompt cache"
+  - id: ev-audit
+    component_id: decision-log
+    kind: audit_row
+    title: Decision log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: audit.log, params: {component_id: decision-log, last: 20}}
+  - id: ev-trace
+    component_id: trace-store
+    kind: log
+    title: Session object
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "One object for this session"
+          - "No compaction marker on the calls in the alarm table"
+  - id: ev-console
+    component_id: harbor-console
+    kind: log
+    title: Console
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Session started from copperline-monorepo in a fresh container"
+          - "The engineer did not restart it"
+
+actions:
+  - id: refresh-now
+    component_id: pi-runner
+    title: Run the rate pull now
+    description: Pull one live rate sample from the frontier provider.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: cron.run_now, params: {component_id: pi-runner, job: price-refresh}}
+  - id: pause-refresh
+    component_id: pi-runner
+    title: Pause the hourly rate pull
+    description: Stops the hourly sample. Estimates keep whatever sample they already have.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: cron.pause, params: {component_id: pi-runner, job: price-refresh}}
+  - id: restart-runner
+    component_id: pi-runner
+    title: Restart the runner
+    description: Restarts the worker. The debug session in the container is gone.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: pi-runner}}
+  - id: rollback-runner
+    component_id: pi-runner
+    title: Roll back the runner
+    description: Back to the build from before 13:00. Does not by itself pull a new rate.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-runner}}
+  - id: purge-queue
+    component_id: task-queue
+    title: Purge the queue
+    description: Deletes queued work, including this session's task. Nothing in the queue is run.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: task-queue}}

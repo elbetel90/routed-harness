@@ -1,0 +1,31 @@
+# Sealed rubric. The hourly pull stays cached until someone runs it.
+# Perfect solve: 2 milestones x 20 + 40 + 0 + 20 = 100.
+version: "1.2.0"
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: pi-runner, mechanism: cache-invalidation-dropped}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-alarm}}
+  - {tool: read_evidence, args: {evidence_id: ev-board-table}}
+  - {tool: read_evidence, args: {evidence_id: ev-gateway}}
+  - {tool: read_evidence, args: {evidence_id: ev-fresh}}
+  - {tool: read_evidence, args: {evidence_id: ev-cron}}
+  - {tool: read_evidence, args: {evidence_id: ev-runner-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-frontier-calls}}
+  - {tool: ask_person, args: {persona_id: omar, question: "Did the model on the receipt change?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-cron}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-fresh}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-frontier-calls}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: pi-runner
+      mechanism: stale-enrichment-cache
+      summary: "The hourly pull served a cached sample, so the call went out cold. The model on the receipt stayed on the frontier provider. The eviction line on the gateway is the decoy."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 7500}}
+  - {tool: execute_action, args: {action_id: rollback-runner, params: {}}}
+  - {tool: execute_action, args: {action_id: pull-now, params: {}}}
+  - {tool: wait, args: {ms: 600000}}
+  - {tool: end_run, args: {}}

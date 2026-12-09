@@ -1,0 +1,426 @@
+id: software/qabi-copperline-8b26
+version: 1.0.0
+domain: software
+title: Copperline routed harness
+components:
+- id: harbor-console
+  use: builtin/ui_app@1
+  title: Harbor console
+  layout:
+    col: 0
+    row: 0
+  props:
+    team: eng-productivity
+    label: UI APP
+    stat: sessions start here
+    layout:
+      col: 0
+      row: 0
+    config:
+    - - Workspace
+      - copperline-monorepo
+    - - Runner
+      - fresh container
+    card:
+      purpose: Where an engineer or a Harbor trial starts one Pi session on copperline-monorepo, inside
+        a fresh container. The terminal in that container is Pi's.
+      owner: Engineering Productivity
+      quirks:
+      - Each start is a new container. Engineer laptops do not run Pi against production credentials.
+    ports:
+    - id: out
+      direction: out
+- id: task-queue
+  use: builtin/queue@1
+  title: task-queue
+  layout:
+    col: 1
+    row: 0
+  props:
+    team: eng-productivity
+    label: QUEUE
+    stat: one message per task
+    layout:
+      col: 1
+      row: 0
+    rate_per_min: 4
+    first_id: 1000
+    card:
+      purpose: One message per Harbor trial or interactive session. The message is that task's spec from
+        copperline-monorepo.
+      owner: Engineering Productivity
+      schedule: drained by pi-runner
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: pi-runner
+  use: builtin/worker@1
+  title: pi-runner
+  layout:
+    col: 2
+    row: 0
+  props:
+    team: agent-platform
+    label: WORKER
+    stat: plugin loaded
+    layout:
+      col: 2
+      row: 0
+    source: task-queue
+    target: frontier-provider
+    batch_per_min: 20
+    jobs:
+    - id: price-refresh
+      do: refresh
+      every_min: 60
+      provider: frontier-provider
+      calls: 1
+    config:
+    - - Package
+      - '@earendil-works/pi-coding-agent'
+    - - Isolation
+      - container
+    card:
+      purpose: The containerized Pi session with the Routed Harness plugin loaded. It asks the decision
+        engine for model, effort and confidence, applies POLICY.md, and calls a provider. Calls are forwarded
+        by the usage gateway.
+      owner: Agent Platform
+      quirks:
+      - /route prints recent decisions, the rule that fired, and the stay and switch estimates.
+      - The task ends with a receipt of model mix, cost, cache hit rate, and a labelled estimate of staying
+        on tier 1.
+      - One command pins tier 1 and stops consulting the engines.
+      - Once an hour, price-refresh pulls one rate sample from the frontier provider.
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: decision-engine
+  use: builtin/service@1
+  title: decision-engine
+  layout:
+    col: 3
+    row: 0
+  props:
+    team: agent-platform
+    label: SERVICE
+    stat: advice only
+    layout:
+      col: 3
+      row: 0
+    config:
+    - - Implementations
+      - rules, hosted
+    - - Hosted
+      - Jev or a substitute
+    card:
+      purpose: Two swappable implementations behind one shape. Rules reads session features and calls
+        no model. Hosted may call Jev or a substitute. Both return model, effort and confidence. Neither
+        applies POLICY.md.
+      owner: Agent Platform
+      quirks:
+      - Swapping the implementation does not change the policy file.
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: policy-docs
+  use: builtin/knowledge_base@1
+  title: POLICY.md
+  layout:
+    col: 4
+    row: 0
+  props:
+    team: agent-platform
+    label: KNOWLEDGE BASE
+    stat: version 0.3.0
+    layout:
+      col: 4
+      row: 0
+    docs:
+    - id: kb-policy
+      title: Routed Harness policy
+      kind: policy
+      owner: Agent Platform
+      updated: '2026-12-02'
+      status: current
+      keywords:
+      - policy
+      - floor
+      - switch
+      - compaction
+      lines:
+      - Version 0.3.0. Agent Platform writes it. The VP of Engineering approves a version change.
+      - Allow-list is tier 1, tier 2 and tier 3 on the price card.
+      - Floors on payments/ and auth/ use tier 1. The path comes from the tool call, not from the ticket.
+      - Do not switch when the switched call costs more than staying, including the cache-write premium.
+      - A Pi compaction changes the prefix. Treat that prefix as a cold cache.
+      - Step down only at a cold moment, after two passing test runs, when no floor applies.
+    - id: kb-price-card
+      title: Price card
+      kind: decision
+      owner: FinOps
+      updated: '2026-12-02'
+      status: current
+      keywords:
+      - price
+      - cache
+      - tier
+      lines:
+      - Planning rates from the Week 1 example, not an invoice.
+      - Cache read is 0.05 times the tier base input price. Cache write is 1.25 times that base.
+      - Tier 1 base is 1.00. Tier 2 base is 0.40. Tier 3 base is 0.20.
+      - A 60000 token prefix that is warm on tier 1 costs 3000 token-equivalents to read again.
+      - The same prefix written on tier 3 costs 15000 token-equivalents. That call is five times staying.
+      - Tier 1 and tier 3 are different providers. A switch cannot reuse the other provider's cache.
+    card:
+      purpose: The binding policy and the price card. Floors bind on tool-call paths under payments/ and
+        auth/. A stay-versus-switch estimate includes the cache-write premium. A Pi compaction is a cold
+        prefix.
+      owner: Agent Platform, approved by the VP of Engineering
+    ports:
+    - id: out
+      direction: out
+- id: frontier-provider
+  use: builtin/external_api@1
+  title: frontier-provider
+  layout:
+    col: 2
+    row: 1
+  props:
+    team: finops
+    label: EXTERNAL API
+    stat: tier 1
+    layout:
+      col: 2
+      row: 1
+    key_version: 1
+    card:
+      purpose: Tier 1 model provider. Its prompt cache belongs to this provider. The cheap provider cannot
+        read it.
+      owner: FinOps, with Agent Platform keeping the price card
+      quirks:
+      - A prefix is warm only for this provider, this model, an idle gap inside the lifetime, and unchanged
+        prefix bytes.
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: cheap-provider
+  use: builtin/external_api@1
+  title: cheap-provider
+  layout:
+    col: 3
+    row: 1
+  props:
+    team: finops
+    label: EXTERNAL API
+    stat: tier 3
+    layout:
+      col: 3
+      row: 1
+    key_version: 1
+    card:
+      purpose: Tier 3 model provider. Its base input price is one fifth of the frontier price. A switch
+        onto it cannot reuse the frontier prompt cache.
+      owner: FinOps
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: usage-gateway
+  use: builtin/gateway@1
+  title: usage-gateway
+  layout:
+    col: 4
+    row: 1
+  props:
+    team: agent-platform
+    label: GATEWAY
+    stat: forwards and records
+    layout:
+      col: 4
+      row: 1
+    card:
+      purpose: Forwards the provider call and stores the HTTP status and the usage object. It does not
+        choose the model and it does not hold a prompt cache.
+      owner: Agent Platform
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+- id: decision-log
+  use: builtin/audit_log@1
+  title: decision-log
+  layout:
+    col: 5
+    row: 0
+  props:
+    team: agent-platform
+    label: AUDIT LOG
+    stat: one line per call
+    layout:
+      col: 5
+      row: 0
+    staff:
+    - agent-platform-oncall
+    card:
+      purpose: One JSONL line per model call. The line holds the engine advice, the policy rule, the stay
+        and switch estimates, and, after the call, the provider usage.
+      owner: Agent Platform
+    ports:
+    - id: in
+      direction: in
+- id: trace-store
+  use: builtin/object_store@1
+  title: trace-store
+  layout:
+    col: 5
+    row: 1
+  props:
+    team: agent-platform
+    label: OBJECT STORE
+    stat: one object per session
+    layout:
+      col: 5
+      row: 1
+    role: plain
+    card:
+      purpose: One object per session, holding the decision file and the Pi session file. When Pi compacts,
+        that file contains a CompactionEntry.
+      owner: Agent Platform
+      quirks:
+      - Compaction is Pi's. The plugin does not rewrite the request prefix.
+    ports:
+    - id: in
+      direction: in
+- id: finops-board
+  use: builtin/stats_board@1
+  title: finops-board
+  layout:
+    col: 6
+    row: 1
+  props:
+    team: finops
+    label: STATS BOARD
+    stat: spend and hit rate
+    layout:
+      col: 6
+      row: 1
+    sources:
+    - task-queue
+    - frontier-provider
+    - cheap-provider
+    window_hours: 24
+    card:
+      purpose: Spend split into cached input, uncached input, cache writes and output, plus hit rate and
+        switches. An alarm fires when one call costs more than five times the previous call on that session.
+      owner: FinOps
+      schedule: rolling 24 hour window
+    ports:
+    - id: in
+      direction: in
+- id: usage-meter
+  use: software/usage-meter@1.0.0
+  title: Cost and usage meter
+  layout:
+    col: 6
+    row: 0
+  props:
+    cached_field: cache_read_tokens
+    cached_price_bp: 500
+    daily_budget_minor: 5000
+    output_price_multiple: 5
+connectors:
+- id: c-console-queue
+  from: harbor-console.out
+  to: task-queue.in
+  kind: query
+  protocol: rest
+- id: c-queue-runner
+  from: task-queue.out
+  to: pi-runner.in
+  kind: stream
+  protocol: sqs
+- id: c-runner-engine
+  from: pi-runner.out
+  to: decision-engine.in
+  kind: query
+  protocol: grpc
+- id: c-engine-runner
+  from: decision-engine.out
+  to: pi-runner.in
+  kind: query
+  protocol: grpc
+- id: c-docs-runner
+  from: policy-docs.out
+  to: pi-runner.in
+  kind: query
+  protocol: http
+- id: c-runner-frontier
+  from: pi-runner.out
+  to: frontier-provider.in
+  kind: query
+  protocol: rest
+- id: c-runner-cheap
+  from: pi-runner.out
+  to: cheap-provider.in
+  kind: query
+  protocol: rest
+- id: c-runner-gateway
+  from: pi-runner.out
+  to: usage-gateway.in
+  kind: query
+  protocol: http
+- id: c-gateway-frontier
+  from: usage-gateway.out
+  to: frontier-provider.in
+  kind: query
+  protocol: rest
+- id: c-gateway-cheap
+  from: usage-gateway.out
+  to: cheap-provider.in
+  kind: query
+  protocol: rest
+- id: c-runner-log
+  from: pi-runner.out
+  to: decision-log.in
+  kind: stream
+  protocol: http
+- id: c-runner-trace
+  from: pi-runner.out
+  to: trace-store.in
+  kind: batch
+  protocol: s3
+- id: c-frontier-board
+  from: frontier-provider.out
+  to: finops-board.in
+  kind: query
+  protocol: rest
+- id: c-cheap-board
+  from: cheap-provider.out
+  to: finops-board.in
+  kind: query
+  protocol: rest
+- id: c-queue-board
+  from: task-queue.out
+  to: finops-board.in
+  kind: query
+  protocol: rest
+- id: c-runner-meter
+  from: pi-runner.out
+  to: usage-meter.usage_in
+  kind: stream
+  protocol: http
+- id: c-meter-board
+  from: usage-meter.alerts_out
+  to: finops-board.in
+  kind: stream
+  protocol: http

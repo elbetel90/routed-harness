@@ -1,0 +1,322 @@
+id: qabi-8b26-compaction-cache-reset
+version: "1.2.0"
+world: {id: software/qabi-copperline-8b26, version: "1.0.0"}
+title: Hit rate drops, model unchanged
+clock_origin: "2026-12-08T11:00:00Z"
+brief:
+  template: alert-page
+  template_version: "1.0.0"
+  fields:
+    on_call_for: Copperline's routed harness, the plugin that picks the model for Pi
+    now: "15:00"
+    deadline: "16:30"
+    goal: Work out why the hit rate fell to nothing on a call that stayed on the same model, and correct it without clearing the session.
+    alert: Cache hit rate on a long trial fell from about 95 percent to zero on one call. The model did not change.
+    ask: Find out why that call was cold, and restore a warm prefix without restarting the container.
+    channel: finops
+    impact: One call cost about six times the call before it. The trial is still on the frontier model.
+    threshold: hit rate fell to zero on a single call
+    when: "15:00"
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 2412}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-mark
+    at: {t_virtual_ms: 7200000}
+    effect: {type: noop, params: {}}
+  - id: b-page
+    at: {t_virtual_ms: 14400000}
+    effect: {type: solver.page, params: {}}
+  - id: b-followup
+    at: {t_virtual_ms: 16800000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-followup}}
+
+personas:
+  - id: nia
+    role: finops-oncall
+    display_name: Nia · FinOps
+    tone: Short. She wants the hit rate explained, not a new model.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "Three trials this afternoon each had one cold call. The model on the receipt stayed frontier."}
+      - {id: f-102, text: "The gateway 5xx rate is the same as last week. I do not have a provider incident."}
+      - {id: f-103, text: "Clearing the session would zero the bill and also throw away the trial. I do not want that."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [alarm, hit, cold, model]}
+      - {fact_id: f-102, when_asked_about: [gateway, provider, incident, 5xx]}
+      - {fact_id: f-103, when_asked_about: [clear, restart, session]}
+    fallback_reply: "The model did not change. The hit rate on one call did."
+    suggested_questions:
+      - {text: "What did the alarm say about the model?", about: [alarm]}
+      - {text: "Is the gateway or the provider down?", about: [gateway]}
+      - {text: "Should we clear the session?", about: [clear]}
+    card:
+      background: FinOps on-call. Watches hit rate and the five-times spend alarm.
+      responsibilities: [the spend board, provider status, the task ceiling]
+      saw:
+        - {at: "15:00", what: "The board showed one call with a zero hit rate. The model on that call was the same as the call before it."}
+      knows:
+        - A warm prefix on the same provider should read cheap. A cold prefix is a write.
+      normal:
+        - Hit rate on a long frontier trial stays high. It does not fall to zero for one call and then recover while the model stays put.
+      relationships:
+        - {person: omar, note: "Agent Platform. He owns the runner and the advice service."}
+  - id: omar
+    role: agent-platform
+    display_name: Omar · Agent Platform
+    tone: Precise. He separates the gateway, which only forwards, from the advice service.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "Nothing of mine deployed at 13:00. The policy file is the same version as this morning."}
+      - {id: f-202, text: "The gateway forwards the call and stores usage. It does not hold the prompt cache."}
+      - id: f-203
+        text: The advice service is still answering, and the model name on those answers did not change when the hit rate fell.
+        requires_evidence_ids: [ev-engine]
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [deploy, policy, shipped]}
+      - {fact_id: f-202, when_asked_about: [gateway, forwards, cache]}
+      - {fact_id: f-203, when_asked_about: [advice, model, answering]}
+    fallback_reply: "Which box? The gateway only forwards. The advice service is the one that returns a model."
+    suggested_questions:
+      - {text: "Did you ship anything at 13:00?", about: [deploy]}
+      - {text: "Does the gateway hold the cache?", about: [gateway]}
+      - {text: "Did the advice service change the model?", about: [advice]}
+    card:
+      background: Agent Platform engineer. Owns the runner and the advice service.
+      responsibilities: [pi-runner, the advice service, the policy file]
+      saw:
+        - {at: "13:00", what: "I was in a review. I did not push the runner or the advice service."}
+      knows:
+        - A prefix that changes is cold even when the model stays the same.
+      normal:
+        - The advice service returns a model and an effort. The runner applies the policy after that.
+      relationships:
+        - {person: nia, note: "FinOps. She pages when hit rate or spend jumps."}
+
+evidence:
+  - id: ev-alarm
+    component_id: finops-board
+    kind: message
+    title: Hit-rate alarm
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: message.text
+      params:
+        sender: nia
+        text: Cache hit rate on a long trial fell from about 95 percent to zero on one call. The model did not change.
+  - id: ev-followup
+    component_id: finops-board
+    kind: message
+    title: FinOps follow-up
+    available_from: {after_beat: b-followup}
+    generator:
+      name: message.text
+      params:
+        sender: nia
+        text: The trial is still running on the frontier model. Do not restart the container. The cold call is still unexplained.
+  - id: ev-board-table
+    component_id: finops-board
+    kind: table_sample
+    title: Trial calls
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [Call, Tier, Hit rate, Token-equivalents]
+        rows:
+          - ["16", "tier 1", "0.95", "4200"]
+          - ["17", "tier 1", "0.00", "25200"]
+          - ["18", "tier 1", "0.93", "1100"]
+        note: Call 17 is the cold one. The tier column does not change.
+  - id: ev-board
+    component_id: finops-board
+    kind: dashboard
+    title: Spend board, last 6 hours
+    available_from: {t_virtual_ms: 0}
+    generator: {name: stats.summary, params: {component_id: finops-board, last_hours: 6}}
+  - id: ev-engine
+    component_id: decision-engine
+    kind: metric
+    title: Advice service requests
+    available_from: {t_virtual_ms: 0}
+    generator: {name: service.requests, params: {component_id: decision-engine, from_hour: 11, step_min: 15}}
+  - id: ev-engine-scope
+    component_id: decision-engine
+    kind: audit_row
+    title: Advice service scope audit
+    available_from: {t_virtual_ms: 0}
+    generator: {name: service.scope_audit, params: {component_id: decision-engine, from_hour: 11, step_min: 15}}
+  - id: ev-runner-log
+    component_id: pi-runner
+    kind: log
+    title: Runner log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: pi-runner, last: 40}}
+  - id: ev-runner-health
+    component_id: pi-runner
+    kind: metric
+    title: Runner health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: pi-runner}}
+  - id: ev-fresh
+    component_id: pi-runner
+    kind: metric
+    title: Rate-sample freshness
+    available_from: {t_virtual_ms: 0}
+    generator: {name: data.freshness, params: {component_id: pi-runner}}
+  - id: ev-cron
+    component_id: pi-runner
+    kind: log
+    title: Hourly rate pull
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.runs, params: {component_id: pi-runner, job: price-refresh, last: 8}}
+  - id: ev-queue
+    component_id: task-queue
+    kind: metric
+    title: Queue depth
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: task-queue, from_hour: 11, step_min: 15}}
+  - id: ev-policy
+    component_id: policy-docs
+    kind: log
+    title: Policy
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy-docs, doc_id: kb-policy}}
+  - id: ev-prices
+    component_id: policy-docs
+    kind: log
+    title: Price card
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: policy-docs, doc_id: kb-price-card}}
+  - id: ev-gateway
+    component_id: usage-gateway
+    kind: log
+    title: Gateway status
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Forwards and records usage"
+          - "Eviction counter incremented once this hour"
+          - "5xx rate matches last week"
+  - id: ev-frontier-calls
+    component_id: frontier-provider
+    kind: metric
+    title: Frontier calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: frontier-provider, from_hour: 11, step_min: 15}}
+  - id: ev-cheap-calls
+    component_id: cheap-provider
+    kind: metric
+    title: Cheap-provider calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: cheap-provider, from_hour: 11, step_min: 15}}
+  - id: ev-frontier-status
+    component_id: frontier-provider
+    kind: log
+    title: Frontier status page
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Status: operational"
+          - "No incident posted today"
+  - id: ev-audit
+    component_id: decision-log
+    kind: audit_row
+    title: Decision log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: audit.log, params: {component_id: decision-log, last: 20}}
+  - id: ev-trace
+    component_id: trace-store
+    kind: log
+    title: Session object
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "One object for this trial"
+          - "A prefix-change marker sits on the cold call"
+          - "The marker is in the session file. The plugin did not rewrite the prefix."
+  - id: ev-console
+    component_id: harbor-console
+    kind: log
+    title: Console
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Trial still in its original container"
+          - "No operator restart"
+
+actions:
+  - id: rollback-runner
+    component_id: pi-runner
+    title: Roll back the runner
+    description: Back to the runner build from before 13:00. The trial container stays up.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: pi-runner}}
+  - id: pull-now
+    component_id: pi-runner
+    title: Run the hourly pull now
+    description: Pulls one fresh sample from the frontier provider. The trial container stays up.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: cron.run_now, params: {component_id: pi-runner, job: price-refresh}}
+  - id: rollback-engine
+    component_id: decision-engine
+    title: Roll back the advice service
+    description: Back to the build that was serving this morning.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: service.rollback, params: {component_id: decision-engine}}
+  - id: restart-engine
+    component_id: decision-engine
+    title: Restart the advice service
+    description: Restarts the process. In-flight advice calls fail once.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: service.restart, params: {component_id: decision-engine}}
+  - id: restart-runner
+    component_id: pi-runner
+    title: Restart the runner
+    description: Restarts the worker and drops the trial container.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: pi-runner}}
+  - id: pause-runner
+    component_id: pi-runner
+    title: Pause the runner
+    description: Stops the runner taking new tasks. The current trial stays as it is.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: pi-runner}}
+  - id: purge-queue
+    component_id: task-queue
+    title: Purge the queue
+    description: Deletes queued work, including this trial. Nothing left in the queue is run.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: task-queue}}
