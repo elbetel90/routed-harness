@@ -14,6 +14,7 @@ export function createTurnState() {
     compaction: false,
     prefixUnchanged: true,
     lastPath: null,
+    ticketText: "",
   };
 }
 
@@ -50,7 +51,7 @@ export function sessionFrom(state, { prefixTokens = 0, now = Date.now() } = {}) 
   return {
     off: state.off,
     prefixTokens,
-    ticketText: "",
+    ticketText: state.ticketText ?? "",
     toolPaths: state.toolPaths,
     testsFailed: state.testsFailed,
     sameRegionEditedTwice: state.sameRegionEditedTwice,
@@ -64,15 +65,16 @@ export function sessionFrom(state, { prefixTokens = 0, now = Date.now() } = {}) 
   };
 }
 
-export function decide(session, policy, { routeApply = false } = {}) {
+export function decide(session, policy, { routeApply = false, engine = suggest, engineName = "rules" } = {}) {
   const suggestion = session.off
     ? { tier: session.current.tier, effort: session.current.effort, confidence: 1, reason: "off" }
-    : suggest(session, policy);
+    : engine(session, policy);
   const decision = evaluate({ ...session, suggestion }, policy);
   return {
     ...decision,
     suggestion,
     applyModel: routeApply === true,
+    engine: engineName,
   };
 }
 
@@ -84,6 +86,7 @@ export function decisionLine(decision) {
       confidence: decision.suggestion.confidence,
       reason: decision.suggestion.reason,
     },
+    engine: decision.engine ?? "rules",
     rule: decision.rule,
     stay: decision.stay,
     switch: decision.switch,
