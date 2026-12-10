@@ -90,6 +90,12 @@ The turn after `/route-off`:
 
 `node --test policy/evaluate.test.mjs` calls `evaluate` and `estimateSwitch` directly. Sixteen cases cover the 3,000 stay, the 15,000 switch, the 600 figure without the write factor, compaction versus an unchanged prefix, both floor paths, the off switch, an unknown tier, warm and cold step-down, warm and cold step-up, the ceiling, the floor blocking that ceiling, and the three model ids with Deepseek's write price left null.
 
+## The receipt
+
+`ROUTE_TRIAL` selects `policy/trials/<id>.jsonl`. With no trial id, the log stays `policy/decisions.jsonl`. Each line also stores `input_tokens`, `output_tokens`, and the provider `cost` when the response has them. A missing field stays `null`. A reported zero stays zero.
+
+`/receipt` prints the summary, and `session_shutdown` writes it beside the log. The summary names the model mix, the cost and whether that cost came from the provider or the invoice card, the cache hit rate, and a configuration A figure priced on `tier_1` invoice rates. That configuration A figure is labelled an estimate. A `tier_3` cache write has no invoice price, so that portion stays unknown. Each line is checked against its usage: an empty prefix matches zeros, a warm stay matches a cache read, and a cold stay matches a cache write. Missing usage is unchecked.
+
 ## What is still open
 
-There is no hosted engine, no end-of-task receipt, no fresh-context sub-task, and no Harbor run. `setModel` has not been checked on a paid model. `PREDICTIONS.md` and `interim/` are unchanged.
+There is no hosted engine, no fresh-context sub-task, and no Harbor run. `setModel` on `turn_start` was checked with `ROUTE_APPLY=1`: a session that started on the free model sent the next call to `openai/gpt-6-luna`. `PREDICTIONS.md` and `interim/` are unchanged.
