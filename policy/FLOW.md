@@ -1,6 +1,6 @@
 # How one decision moves
 
-This note describes the policy code on `feat/policy-file`. It is the reading path for `policy/policy.yaml` and `policy/evaluate.mjs`. Nothing here calls Pi or OpenRouter.
+This note describes the policy in `policy/policy.yaml` and `policy/evaluate.mjs`, and the Pi hook in `policy/extension.mjs` and `policy/turn.mjs`. The note itself does not call Pi or OpenRouter.
 
 An engine suggests a tier, an effort, and a confidence. `evaluate` then accepts that suggestion or replaces it. The function returns the tier to use, the effort, the rule that decided, the stay estimate, the switch estimate, and whether the cache was warm.
 
@@ -58,10 +58,38 @@ The session also carries the current tier and effort, the tool paths, whether te
 
 The rule id on the result is the last of these that changed the decision.
 
+## From a Pi turn to a decision
+
+`policy/extension.mjs` loads the policy. On `turn_start` it builds the session in `policy/turn.mjs`, calls `suggest`, then `evaluate`, and appends one line to `policy/decisions.jsonl`. The prefix size comes from Pi's context usage.
+
+A write or edit path is taken from `tool_execution_start`, because the finish event does not include the tool arguments. `tool_execution_end` still records a bash failure. The path is visible on the next turn, not on the turn that started the tool. A session entry with `type: "compaction"` makes that next call cold.
+
+With `ROUTE_APPLY` unset, the line has `applyModel: false` and `setModel` is not called. With `ROUTE_APPLY=1`, `setModel` runs on `turn_start` before the request. `/route` prints the log. `/route-off` makes the next decision `tier_1` at `default` with rule `off`. After the response, cached and cache-write tokens are written onto that same line when the provider sent them.
+
+One observe-mode session on `nvidia/nemotron-3-ultra-550b-a55b:free` wrote these three lines. The model was not changed.
+
+The turn after a `payments/settle.py` write:
+
+```json
+{"suggestion":{"tier":"tier_1","effort":"default","confidence":0.5,"reason":"stay"},"rule":"floor","stay":62.550000000000004,"switch":1563.75,"tier":"tier_1","effort":"default","cacheWarm":true,"applyModel":false,"cached_tokens":0,"cache_write_tokens":0}
+```
+
+The turn after compaction. The payments path is still in the session, so the rule remains `floor`. The cache is cold:
+
+```json
+{"suggestion":{"tier":"tier_1","effort":"default","confidence":0.5,"reason":"stay"},"rule":"floor","stay":0,"switch":0,"tier":"tier_1","effort":"default","cacheWarm":false,"applyModel":false,"cached_tokens":0,"cache_write_tokens":0}
+```
+
+The turn after `/route-off`:
+
+```json
+{"suggestion":{"tier":"tier_1","effort":"default","confidence":1,"reason":"off"},"rule":"off","stay":1810,"switch":1810,"tier":"tier_1","effort":"default","cacheWarm":false,"applyModel":false,"cached_tokens":0,"cache_write_tokens":0}
+```
+
 ## What the tests lock
 
 `node --test policy/evaluate.test.mjs` calls `evaluate` and `estimateSwitch` directly. Sixteen cases cover the 3,000 stay, the 15,000 switch, the 600 figure without the write factor, compaction versus an unchanged prefix, both floor paths, the off switch, an unknown tier, warm and cold step-down, warm and cold step-up, the ceiling, the floor blocking that ceiling, and the three model ids with Deepseek's write price left null.
 
-## What this branch does not do
+## What is still open
 
-There is no Pi hook, no `/route` command, and no Harbor run. `PREDICTIONS.md` and `interim/` are unchanged from `develop`.
+There is no hosted engine, no end-of-task receipt, no fresh-context sub-task, and no Harbor run. `setModel` has not been checked on a paid model. `PREDICTIONS.md` and `interim/` are unchanged.

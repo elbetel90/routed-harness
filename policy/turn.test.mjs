@@ -24,6 +24,19 @@ test("a compaction entry makes the session cold", () => {
   assert.equal(decision.stay, 75000);
 });
 
+test("a finished write keeps the path recorded when the tool started", () => {
+  const state = createTurnState();
+  noteTool(state, { toolName: "write", args: { path: "payments/settle.py" } });
+  noteTool(state, {
+    toolName: "write",
+    isError: false,
+    result: { content: [{ type: "text", text: "Successfully wrote to payments/settle.py" }] },
+  });
+  const decision = decide(sessionFrom(state, { prefixTokens: 1000 }), policy);
+  assert.deepEqual(state.toolPaths, ["payments/settle.py"]);
+  assert.equal(decision.rule, "floor");
+});
+
 test("a payments edit is raised to tier_1", () => {
   const state = createTurnState();
   state.lastTier = "tier_3";
