@@ -40,6 +40,10 @@ export default function (pi) {
     state.compaction = false;
   });
 
+  pi.on("tool_execution_start", async (event) => {
+    noteTool(state, event);
+  });
+
   pi.on("tool_execution_end", async (event) => {
     noteTool(state, event);
   });
