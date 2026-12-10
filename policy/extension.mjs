@@ -2,6 +2,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPolicy } from "./evaluate.mjs";
+import { selectEngine } from "./hosted.mjs";
 import { formatReceipt, summarize, trialFiles } from "./receipt.mjs";
 import {
   attachUsage,
@@ -17,17 +18,28 @@ import {
 const here = dirname(fileURLToPath(import.meta.url));
 const policy = loadPolicy(`${here}/policy.yaml`);
 const files = trialFiles(here, process.env.ROUTE_TRIAL);
+const engine = selectEngine(process.env.ROUTE_ENGINE);
 const state = createTurnState();
 let pending = null;
 
 export default function (pi) {
+  pi.on("before_agent_start", async (event) => {
+    if (event.messageType === "user" && typeof event.prompt === "string") {
+      state.ticketText = event.prompt;
+    }
+  });
+
   pi.on("turn_start", async (_event, ctx) => {
     const entries = ctx.sessionManager?.getEntries?.() ?? [];
     noteEntries(state, entries);
     const usage = ctx.getContextUsage?.();
     const session = sessionFrom(state, { prefixTokens: usage?.tokens ?? 0 });
     const routeApply = process.env.ROUTE_APPLY === "1";
-    const decision = decide(session, policy, { routeApply });
+    const decision = decide(session, policy, {
+      routeApply,
+      engine: engine.suggest,
+      engineName: engine.name,
+    });
     let line = decisionLine(decision);
     if (routeApply) {
       const applied = await applyModel(pi, ctx, decision, policy);

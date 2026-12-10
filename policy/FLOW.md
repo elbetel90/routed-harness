@@ -96,6 +96,16 @@ The turn after `/route-off`:
 
 `/receipt` prints the summary, and `session_shutdown` writes it beside the log. The summary names the model mix, the cost and whether that cost came from the provider or the invoice card, the cache hit rate, and a configuration A figure priced on `tier_1` invoice rates. That configuration A figure is labelled an estimate. A `tier_3` cache write has no invoice price, so that portion stays unknown. Each line is checked against its usage: an empty prefix matches zeros, a warm stay matches a cache read, and a cold stay matches a cache write. Missing usage is unchecked.
 
+## The hosted engine
+
+`ROUTE_ENGINE=hosted` selects `policy/hosted.mjs`. A ticket that says the work is documentation, asks for the cheap model, or names `tier_3` suggests `tier_3` at `low` with confidence 0.9 and reason `hosted`. Any other ticket uses the rules engine. Unset `ROUTE_ENGINE`, or any other value, stays on rules. The user prompt is saved on `before_agent_start` and passed in as ticket text. `evaluate` still runs after the suggestion, so a `payments/` path returns `tier_1` at `default` with rule `floor`. The decision line records `engine` as `rules` or `hosted`. `policy.yaml` is unchanged.
+
+One observe-mode call on `nvidia/nemotron-3-ultra-550b-a55b:free`, with `ROUTE_ENGINE=hosted` and `ROUTE_APPLY` unset, wrote this line. The free model answered. The model was not changed.
+
+```json
+{"suggestion":{"tier":"tier_3","effort":"low","confidence":0.9,"reason":"hosted"},"engine":"hosted","rule":"suggestion","stay":0,"switch":0,"tier":"tier_3","effort":"low","cacheWarm":true,"applyModel":false,"input_tokens":387,"output_tokens":81,"cached_tokens":0,"cache_write_tokens":0,"cost":0}
+```
+
 ## What is still open
 
-There is no hosted engine, no fresh-context sub-task, and no Harbor run. `setModel` on `turn_start` was checked with `ROUTE_APPLY=1`: a session that started on the free model sent the next call to `openai/gpt-6-luna`. `PREDICTIONS.md` and `interim/` are unchanged.
+The fresh-context sub-task and Harbor are still open. `setModel` on `turn_start` was checked with `ROUTE_APPLY=1`: a session that started on the free model sent the next call to `openai/gpt-6-luna`. `PREDICTIONS.md` and `interim/` are unchanged.
