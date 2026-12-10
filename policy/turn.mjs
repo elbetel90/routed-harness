@@ -91,8 +91,11 @@ export function decisionLine(decision) {
     effort: decision.effort,
     cacheWarm: decision.cacheWarm,
     applyModel: decision.applyModel === true,
+    input_tokens: null,
+    output_tokens: null,
     cached_tokens: null,
     cache_write_tokens: null,
+    cost: null,
   };
 }
 
@@ -101,10 +104,16 @@ export function attachUsage(line, source) {
   if (!usage) return line;
   const cached = firstNumber(usage, ["cached_tokens", "cache_read_tokens", "cacheRead", "cachedTokens"]);
   const written = firstNumber(usage, ["cache_write_tokens", "cacheWrite", "cache_creation_input_tokens"]);
+  const input = firstNumber(usage, ["input", "input_tokens", "inputTokens", "prompt_tokens"]);
+  const output = firstNumber(usage, ["output", "output_tokens", "outputTokens", "completion_tokens"]);
+  const cost = typeof usage.cost?.total === "number" ? usage.cost.total : firstNumber(usage, ["cost"]);
   return {
     ...line,
+    input_tokens: input ?? line.input_tokens,
+    output_tokens: output ?? line.output_tokens,
     cached_tokens: cached ?? line.cached_tokens,
     cache_write_tokens: written ?? line.cache_write_tokens,
+    cost: cost ?? line.cost,
   };
 }
 

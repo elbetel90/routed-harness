@@ -1,2 +1,4 @@
 interim/*.zip
 policy/decisions.jsonl
+policy/receipt.txt
+policy/trials/

@@ -1,7 +1,8 @@
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPolicy } from "./evaluate.mjs";
+import { formatReceipt, summarize, trialFiles } from "./receipt.mjs";
 import {
   attachUsage,
   createTurnState,
@@ -14,8 +15,8 @@ import {
 } from "./turn.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const policy = loadPolicy(join(here, "policy.yaml"));
-const logPath = join(here, "decisions.jsonl");
+const policy = loadPolicy(`${here}/policy.yaml`);
+const files = trialFiles(here, process.env.ROUTE_TRIAL);
 const state = createTurnState();
 let pending = null;
 
@@ -32,7 +33,7 @@ export default function (pi) {
       const applied = await applyModel(pi, ctx, decision, policy);
       line = { ...line, applyModel: applied.changed, applyError: applied.error };
     }
-    appendFileSync(logPath, `${JSON.stringify(line)}\n`);
+    appendLine(line);
     pending = line;
     state.lastTier = decision.tier;
     state.lastEffort = decision.effort;
@@ -57,11 +58,22 @@ export default function (pi) {
     pending = rewriteLast(attachUsage(pending, event.message));
   });
 
+  pi.on("session_shutdown", async () => {
+    writeReceipt();
+  });
+
   pi.registerCommand("route", {
     description: "Print the routing decisions",
     handler: async (_args, ctx) => {
-      const text = readFileSync(logPath, "utf8").trim();
+      const text = readLog().trim();
       ctx.ui.notify(text || "No decisions yet.", "info");
+    },
+  });
+
+  pi.registerCommand("receipt", {
+    description: "Print the end-of-task receipt",
+    handler: async (_args, ctx) => {
+      ctx.ui.notify(writeReceipt().trim() || "No decisions yet.", "info");
     },
   });
 
@@ -86,12 +98,36 @@ async function applyModel(pi, ctx, decision, loaded) {
   return { changed: true, error: null };
 }
 
+function appendLine(line) {
+  mkdirSync(dirname(files.log), { recursive: true });
+  appendFileSync(files.log, `${JSON.stringify(line)}\n`);
+}
+
+function readLog() {
+  try {
+    return readFileSync(files.log, "utf8");
+  } catch {
+    return "";
+  }
+}
+
+function writeReceipt() {
+  const lines = readLog()
+    .split("\n")
+    .filter((row) => row.length > 0)
+    .map((row) => JSON.parse(row));
+  const text = formatReceipt(summarize(lines, policy));
+  mkdirSync(dirname(files.receipt), { recursive: true });
+  writeFileSync(files.receipt, text);
+  return text;
+}
+
 function rewriteLast(line) {
   if (!line) return line;
-  const raw = readFileSync(logPath, "utf8");
-  const rows = raw.split("\n").filter((row) => row.length > 0);
+  const rows = readLog().split("\n").filter((row) => row.length > 0);
   if (rows.length === 0) return line;
   rows[rows.length - 1] = JSON.stringify(line);
-  writeFileSync(logPath, `${rows.join("\n")}\n`);
+  mkdirSync(dirname(files.log), { recursive: true });
+  writeFileSync(files.log, `${rows.join("\n")}\n`);
   return line;
 }

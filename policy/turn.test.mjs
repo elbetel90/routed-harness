@@ -68,7 +68,12 @@ test("observe mode records the decision without a model change", () => {
 
 test("usage names from the provider are attached", () => {
   const line = decisionLine(decide(sessionFrom(createTurnState()), policy));
-  const attached = attachUsage(line, { usage: { cacheRead: 12, cacheWrite: 40 } });
+  const attached = attachUsage(line, {
+    usage: { input: 366, output: 5, cacheRead: 12, cacheWrite: 40, cost: { total: 0.0000391 } },
+  });
+  assert.equal(attached.input_tokens, 366);
+  assert.equal(attached.output_tokens, 5);
   assert.equal(attached.cached_tokens, 12);
   assert.equal(attached.cache_write_tokens, 40);
+  assert.equal(attached.cost, 0.0000391);
 });
