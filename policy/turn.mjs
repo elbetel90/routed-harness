@@ -48,6 +48,7 @@ export function noteEntries(state, entries) {
 export function sessionFrom(state, { prefixTokens = 0, now = Date.now() } = {}) {
   const idleMin = state.lastCallAt == null ? 0 : (now - state.lastCallAt) / 60000;
   const tier = state.lastTier ?? "tier_1";
+  const freshContext = process.env.ROUTE_SUBTASK === "1" && state.lastTier == null;
   return {
     off: state.off,
     prefixTokens,
@@ -60,6 +61,7 @@ export function sessionFrom(state, { prefixTokens = 0, now = Date.now() } = {}) 
     prefixUnchanged: state.prefixUnchanged && !state.compaction,
     lastTier: tier,
     compaction: state.compaction,
+    freshContext,
     wouldCrossCeiling: false,
     current: { tier, effort: state.lastEffort },
   };
@@ -75,6 +77,7 @@ export function decide(session, policy, { routeApply = false, engine = suggest, 
     suggestion,
     applyModel: routeApply === true,
     engine: engineName,
+    freshContext: session.freshContext === true,
   };
 }
 
@@ -93,6 +96,7 @@ export function decisionLine(decision) {
     tier: decision.tier,
     effort: decision.effort,
     cacheWarm: decision.cacheWarm,
+    freshContext: decision.freshContext === true,
     applyModel: decision.applyModel === true,
     input_tokens: null,
     output_tokens: null,

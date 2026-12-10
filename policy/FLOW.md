@@ -106,6 +106,18 @@ One observe-mode call on `nvidia/nemotron-3-ultra-550b-a55b:free`, with `ROUTE_E
 {"suggestion":{"tier":"tier_3","effort":"low","confidence":0.9,"reason":"hosted"},"engine":"hosted","rule":"suggestion","stay":0,"switch":0,"tier":"tier_3","effort":"low","cacheWarm":true,"applyModel":false,"input_tokens":387,"output_tokens":81,"cached_tokens":0,"cache_write_tokens":0,"cost":0}
 ```
 
+## The fresh context
+
+`/subtask` starts a second Pi process. The only user message is the written spec. The parent transcript is not copied, and `before_provider_request` is not registered. The child runs with `ROUTE_SUBTASK=1` and writes `policy/trials/subtask.jsonl`, or `policy/trials/<trial>-sub.jsonl` when the parent already has a trial id. The parent's log stays `policy/decisions.jsonl`.
+
+The child's first decision has `freshContext` true, so the cache is cold. After that call, `lastTier` is set and a later call in the same child can be warm. A 60,000-token prefix that is warm on `tier_1` stays at 3000 and refuses a `tier_3` suggestion, because the switch is 15000. The same suggestion in the fresh sub-task has a cold stay of 75000, and the switch at 15000 stands. Parent tool paths are not copied, so a `payments/` path in the parent does not floor the child.
+
+One observe-mode call on `nvidia/nemotron-3-ultra-550b-a55b:free`, with `ROUTE_APPLY` unset, ran `/subtask` and wrote this child line. The free model answered. The model was not changed. The parent log stayed empty.
+
+```json
+{"suggestion":{"tier":"tier_1","effort":"default","confidence":0.5,"reason":"stay"},"engine":"rules","rule":"suggestion","stay":0,"switch":0,"tier":"tier_1","effort":"default","cacheWarm":false,"freshContext":true,"applyModel":false,"input_tokens":384,"output_tokens":35,"cached_tokens":0,"cache_write_tokens":0,"cost":0}
+```
+
 ## What is still open
 
-The fresh-context sub-task and Harbor are still open. `setModel` on `turn_start` was checked with `ROUTE_APPLY=1`: a session that started on the free model sent the next call to `openai/gpt-6-luna`. `PREDICTIONS.md` and `interim/` are unchanged.
+Harbor is still open. `setModel` on `turn_start` was checked with `ROUTE_APPLY=1`: a session that started on the free model sent the next call to `openai/gpt-6-luna`. `PREDICTIONS.md` and `interim/` are unchanged.

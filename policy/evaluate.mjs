@@ -144,6 +144,7 @@ export function evaluate(session, policy) {
 }
 
 export function cacheWarm(session, policy) {
+  if (session.freshContext) return false;
   if (session.compaction) return false;
   if (!session.prefixUnchanged) return false;
   if (session.lastTier !== session.current.tier) return false;

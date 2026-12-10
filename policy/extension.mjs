@@ -1,9 +1,11 @@
+import { spawn } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadPolicy } from "./evaluate.mjs";
 import { selectEngine } from "./hosted.mjs";
 import { formatReceipt, summarize, trialFiles } from "./receipt.mjs";
+import { subtaskArgs, subtaskEnv, subtaskSpec } from "./subtask.mjs";
 import {
   attachUsage,
   createTurnState,
@@ -96,6 +98,37 @@ export default function (pi) {
       ctx.ui.notify("Routing off. Next call pins tier_1 at default effort.", "info");
     },
   });
+
+  pi.registerCommand("subtask", {
+    description: "Run a written spec in a fresh Pi context",
+    handler: async (args, ctx) => {
+      let spec;
+      try {
+        spec = subtaskSpec(args);
+      } catch {
+        ctx.ui.notify("Sub-task needs a written spec.", "info");
+        return;
+      }
+      const model = ctx.model;
+      if (!model?.provider || !model?.id) {
+        ctx.ui.notify("No active model to start the sub-task.", "info");
+        return;
+      }
+      const result = await runPi(
+        subtaskArgs({
+          spec,
+          extensionPath: fileURLToPath(import.meta.url),
+          provider: model.provider,
+          model: model.id,
+        }),
+        subtaskEnv(process.env),
+      );
+      if (result.ok && result.answer && !process.stdout.isTTY) {
+        process.stdout.write(`${result.answer}\n`);
+      }
+      ctx.ui.notify(result.notify, result.ok ? "info" : "error");
+    },
+  });
 }
 
 async function applyModel(pi, ctx, decision, loaded) {
@@ -132,6 +165,33 @@ function writeReceipt() {
   mkdirSync(dirname(files.receipt), { recursive: true });
   writeFileSync(files.receipt, text);
   return text;
+}
+
+function runPi(argv, env) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
+    const child = spawn("pi", argv, { env, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    child.stdout?.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.on("error", (error) => {
+      finish({ ok: false, notify: `Sub-task failed to start: ${error.message}` });
+    });
+    child.on("close", (code) => {
+      const answer = stdout.trim();
+      if (code === 0) {
+        finish({ ok: true, answer, notify: answer || "Sub-task finished." });
+        return;
+      }
+      finish({ ok: false, answer, notify: `Sub-task exited ${code ?? "unknown"}.` });
+    });
+  });
 }
 
 function rewriteLast(line) {
