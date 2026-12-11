@@ -54,11 +54,13 @@ Confidence 0.95.
 
 `sessionFrom` sets the current tier to `state.lastTier ?? "tier_1"` (`policy/turn.mjs` lines 50–51). `traces/heldout/config-b/copier-org__copier-2646.jsonl` line 1 has `tier` `tier_1`, `applyModel` false, and stay 0. `runs/heldout/config-b/copier-org__copier-2646/result.json` line 37 names `openrouter/deepseek/deepseek-v4.1-flash-1017`. The same model name is on line 37 of the other four Config B results. The 25× ratio uses the `tier_1` base. It is the wrong base for the model that ran.
 
-## Latency is not in the log
+## Call latency and the paid split
 
 Confidence 0.95.
 
-`decisionLine` has tokens and cost and no duration (`policy/turn.mjs` lines 84–106). Median and 90th-percentile latency per call are not claimed, because the field is absent. `POLICY.md` states no latency target.
+`runs/heldout/<config>/<task>/calls.jsonl` has one line per decision. On all 309 lines, `input_tokens` and `output_tokens` match the decision at the same index, and the sum of `total` matches `agent_result.cost_usd`. `duration_ms` is the session's `durationMs`. Across calls, A is median 3067.5 ms and p90 5956 ms, B is median 2359 ms and p90 4634 ms, and Best is median 4090 ms and p90 10291 ms. The rank is `ceil(0.9 × n) − 1`.
+
+On A and Best, `input`, `output`, `cache_read`, and `cache_write` add to the provider total. On B those four fields add to 0.012058256 and the provider total is 0.0377864966. The difference, 0.0257282406, is unaccounted. It is not a named price. `POLICY.md` still states no latency target. The decision line still has no duration.
 
 ## Jev did not produce a held-out line
 
@@ -72,6 +74,20 @@ Confidence 0.85, the same limit as the compaction reading.
 
 With all three outcomes at 0, the Brier score is (0.35² + 0.80² + 0.15²) / 3 = 0.2617. The probabilities are the ones in `PREDICTIONS.md`. They were not edited.
 
+## Configuration A estimates and token sums
+
+Confidence 0.95.
+
+The estimate table in `RESULTS.md` is line 4 of each held-out `receipt.txt`, with a binary tail shortened. Copier A's line is `Configuration A: 0.0024422999999999997 estimate`, and the table says 0.0024423. The totals are A 0.0138815, B 0.0348073, and Best 0.0263478. `policy/receipt.mjs` lines 60–67 build that figure on the `tier_1` invoice after zeroing cached and cache-write tokens. It is not the provider `cost_usd`.
+
+The token table is the sum of `input_tokens`, `output_tokens`, `cached_tokens`, and `cache_write_tokens` on the decision lines. Outcome lines are skipped. Config A totals are 330, 27697, 1877375, and 133810. Config B totals are 208798, 27855, 2311296, and 0. Best totals are 333, 52629, 2874686, and 217411. The paid dollar split is the claim above, from `calls.jsonl`, not from these token sums.
+
+## Switch check
+
+Confidence 0.95 that the four lines are what the frozen plugin returned. Confidence 0.20 that a Harbor trial would compact on the same prefix. No held-out line did.
+
+`traces/checks/switch.jsonl` was written by `scripts/switch-check.mjs`. A warm 60,000-token "documentation" suggestion of `tier_3` stays `tier_1` because switch 15000 is above stay 3000. The same suggestion after a compaction entry decides `tier_3`, with stay 75000 and switch 15000, and `cacheWarm` false. Tokens are null. This is not the compaction incident in `FAILURES.md`.
+
 ## Receipt checks
 
 Confidence 0.95.
@@ -80,4 +96,4 @@ Line 5 of each `runs/heldout/<config>/<task>/receipt.txt` is the check line. Thi
 
 ## Gaps
 
-Confidence 0.90 that `KNOWN_GAPS.md` matches the plugin and these traces. The list there is: Config B prices assume `tier_1`; no held-out call left `tier_1`; Jev is not integrated; recorded effort is not applied on A or B; no per-call latency; the Harbor turn leaves the ceiling flag false; a prefix change is only a compaction entry; fresh context was not used on the held-out tasks; the injection check is not the five Harbor tasks; a tier 3 cache write has no invoice price; the reward is one trailing outcome line; the graded set is five tasks.
+Confidence 0.90 that `KNOWN_GAPS.md` matches the plugin and these traces. The list there is: Config B prices assume `tier_1`; no held-out call left `tier_1`; Jev is not integrated; recorded effort is not applied on A or B; the decision line has no duration and `POLICY.md` has no latency target; the Harbor turn leaves the ceiling flag false; a prefix change is only a compaction entry; fresh context was not used on the held-out tasks; the injection phrases are not in the five held-out tickets; a tier 3 cache write has no invoice price; decision lines omit prefix size, tool paths, ticket text, and the step-up signals; the receipt hit rate is not a 0–1 share; thirteen empty-prefix checks and six warm-read checks fail; the reward is one trailing outcome line; the applied free-model session was not kept; the graded set is five tasks. Config B's paid split leaves 0.0257282406 unnamed.

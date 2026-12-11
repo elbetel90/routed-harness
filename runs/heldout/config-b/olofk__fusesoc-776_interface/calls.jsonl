@@ -1,0 +1,15 @@
+{"duration_ms":2702,"input":0.000039240000000000004,"output":0.000032200000000000003,"cache_read":0,"cache_write":0,"total":0.000259195,"input_tokens":1962,"output_tokens":161}
+{"duration_ms":1810,"input":0.0000337,"output":0.0000396,"cache_read":0.000002048,"cache_write":0,"total":0.000276914,"input_tokens":1685,"output_tokens":198}
+{"duration_ms":2024,"input":0.00005456,"output":0.00005380000000000001,"cache_read":0.0000038400000000000005,"cache_write":0,"total":0.000419775,"input_tokens":2728,"output_tokens":269}
+{"duration_ms":1573,"input":0.00006220000000000001,"output":0.0000402,"cache_read":0.000006784000000000001,"cache_write":0,"total":0.000430707,"input_tokens":3110,"output_tokens":201}
+{"duration_ms":2627,"input":0.00002894,"output":0.000064,"cache_read":0.000009984000000000001,"cache_write":0,"total":0.000398832,"input_tokens":1447,"output_tokens":320}
+{"duration_ms":1444,"input":0.00001846,"output":0.000030200000000000002,"cache_read":0.000011648000000000001,"cache_write":0,"total":0.000262909,"input_tokens":923,"output_tokens":151}
+{"duration_ms":2246,"input":0.0000023,"output":0.000056800000000000005,"cache_read":0.000012672,"cache_write":0,"total":0.000290916,"input_tokens":115,"output_tokens":284}
+{"duration_ms":2042,"input":0.00003298,"output":0.000031200000000000006,"cache_read":0.000013056,"cache_write":0,"total":0.000335428,"input_tokens":1649,"output_tokens":156}
+{"duration_ms":1515,"input":0.00000466,"output":0.0000216,"cache_read":0.000014848,"cache_write":0,"total":0.000206004,"input_tokens":233,"output_tokens":108}
+{"duration_ms":4479,"input":0.00000656,"output":0.00017520000000000003,"cache_read":0.000015104000000000001,"cache_write":0,"total":0.000703332,"input_tokens":328,"output_tokens":876}
+{"duration_ms":1616,"input":0.00000266,"output":0.000017800000000000002,"cache_read":0.000016256,"cache_write":0,"total":0.000197203,"input_tokens":133,"output_tokens":89}
+{"duration_ms":1595,"input":0.00000234,"output":0.0000204,"cache_read":0.000016384,"cache_write":0,"total":0.000205202,"input_tokens":117,"output_tokens":102}
+{"duration_ms":2897,"input":0.000009280000000000001,"output":0.000019,"cache_read":0.000016512,"cache_write":0,"total":0.000229541,"input_tokens":464,"output_tokens":95}
+{"duration_ms":2422,"input":0.00000832,"output":0.000045,"cache_read":0.000017024,"cache_write":0,"total":0.000312347,"input_tokens":416,"output_tokens":225}
+{"duration_ms":2984,"input":0.00001154,"output":0.000060400000000000004,"cache_read":0.000017664000000000002,"cache_write":0,"total":0.000379242,"input_tokens":577,"output_tokens":302}

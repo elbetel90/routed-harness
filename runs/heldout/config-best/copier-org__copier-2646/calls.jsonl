@@ -1,0 +1,14 @@
+{"duration_ms":3879,"input":3.0000000000000004e-7,"output":0.0000365,"cache_read":0,"cache_write":0.000156625,"total":0.000193425,"input_tokens":3,"output_tokens":73}
+{"duration_ms":3349,"input":3.0000000000000004e-7,"output":0.000073,"cache_read":0,"cache_write":0.000183125,"total":0.000256425,"input_tokens":3,"output_tokens":146}
+{"duration_ms":3403,"input":3.0000000000000004e-7,"output":0.00008,"cache_read":0.00001465,"cache_write":0.0002125,"total":0.00030745,"input_tokens":3,"output_tokens":160}
+{"duration_ms":4362,"input":3.0000000000000004e-7,"output":0.0000865,"cache_read":0.000031650000000000004,"cache_write":0.000822625,"total":0.000941075,"input_tokens":3,"output_tokens":173}
+{"duration_ms":4258,"input":3.0000000000000004e-7,"output":0.000023,"cache_read":0.00009746,"cache_write":0.000378,"total":0.00049876,"input_tokens":3,"output_tokens":46}
+{"duration_ms":4479,"input":3.0000000000000004e-7,"output":0.000035,"cache_read":0.00012770000000000001,"cache_write":0.0001125,"total":0.0002755,"input_tokens":3,"output_tokens":70}
+{"duration_ms":2502,"input":3.0000000000000004e-7,"output":0.000015,"cache_read":0.00013670000000000002,"cache_write":0.0000395,"total":0.0001915,"input_tokens":3,"output_tokens":30}
+{"duration_ms":17214,"input":3.0000000000000004e-7,"output":0.001322,"cache_read":0.00013986,"cache_write":0.000071875,"total":0.001534035,"input_tokens":3,"output_tokens":2644}
+{"duration_ms":3169,"input":3.0000000000000004e-7,"output":0.000185,"cache_read":0.00014561,"cache_write":0.0003335,"total":0.00066441,"input_tokens":3,"output_tokens":370}
+{"duration_ms":4032,"input":3.0000000000000004e-7,"output":0.000074,"cache_read":0.00017229,"cache_write":0.00004925,"total":0.00029584,"input_tokens":3,"output_tokens":148}
+{"duration_ms":4822,"input":3.0000000000000004e-7,"output":0.0001405,"cache_read":0.00017623,"cache_write":0.00003475,"total":0.00035178,"input_tokens":3,"output_tokens":281}
+{"duration_ms":10240,"input":3.0000000000000004e-7,"output":0.00048,"cache_read":0.00017901,"cache_write":0.00024,"total":0.00089931,"input_tokens":3,"output_tokens":960}
+{"duration_ms":4947,"input":3.0000000000000004e-7,"output":0.0000855,"cache_read":0.00019821000000000001,"cache_write":0.000123,"total":0.00040701,"input_tokens":3,"output_tokens":171}
+{"duration_ms":3523,"input":3.0000000000000004e-7,"output":0.0001225,"cache_read":0.00020805000000000002,"cache_write":0.000035625,"total":0.000366475,"input_tokens":3,"output_tokens":245}
