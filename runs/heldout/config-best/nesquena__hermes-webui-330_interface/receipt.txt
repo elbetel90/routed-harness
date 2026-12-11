@@ -1,0 +1,5 @@
+Model mix: tier_1 29
+Cost: 0.030729695000000005 provider
+Hit rate: 14601.574712643678
+Configuration A: 0.0096782 estimate
+Checks: line 1 empty prefix; line 2 warm read

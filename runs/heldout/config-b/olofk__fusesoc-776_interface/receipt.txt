@@ -1,0 +1,5 @@
+Model mix: tier_1 15
+Cost: 0.004907547 provider
+Hit rate: 10.94127273871719
+Configuration A: 0.0033572000000000007 estimate
+Checks: matched
