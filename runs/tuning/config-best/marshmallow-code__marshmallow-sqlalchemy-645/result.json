@@ -1,0 +1,146 @@
+{
+    "schema_version": 1,
+    "id": "8746408a-3dbd-4689-ae88-1a2efcf9eae4",
+    "task_name": "swe-rebench/marshmallow-code__marshmallow-sqlalchemy-645",
+    "trial_name": "marshmallow-code__marshmallow-sq__6H78u3x",
+    "trial_uri": "file:///home/qabi/projs/10-academy/routed-harness/jobs/config-best/marshmallow-code__marshmallow-sq__6H78u3x",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "marshmallow-code__marshmallow-sqlalchemy-645",
+        "ref": "sha256:90b108f78688f1aca56733f55805c3b71f0aedceed93de60180bd9d035fe08f9"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "34852e5bceae599e2fa6ff060daedb731d8ac0ce851b9aff06bc864235c93766",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/marshmallow-code__marshmallow-sqlalchemy-645",
+            "ref": "sha256:90b108f78688f1aca56733f55805c3b71f0aedceed93de60180bd9d035fe08f9",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "marshmallow-code__marshmallow-sq__6H78u3x",
+        "trials_dir": "jobs/config-best",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "runners.routed_pi:RoutedPi",
+            "import_path": null,
+            "model_name": "openrouter/openai/gpt-6-luna",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "env": {
+                "ROUTE_ENGINE": "hosted",
+                "ROUTE_APPLY": "1"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [
+            "/opt/routed-harness/policy/decisions.jsonl",
+            "/opt/routed-harness/policy/receipt.txt"
+        ],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "ec694b94-68be-4031-b681-6f7efb341571",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "openai/gpt-6-luna",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 113423,
+        "n_cache_tokens": 96395,
+        "n_output_tokens": 3582,
+        "cost_usd": 0.00488255,
+        "model_usage": {
+            "openrouter/openai/gpt-6-luna": {
+                "n_input_tokens": 113423,
+                "n_cache_tokens": 96395,
+                "n_output_tokens": 3582,
+                "cost_usd": 0.004882549999999999
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T09:16:54.167697Z",
+    "finished_at": "2026-12-11T09:25:49.967081Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T09:16:54.170652Z",
+        "finished_at": "2026-12-11T09:19:40.741854Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T09:19:40.741892Z",
+        "finished_at": "2026-12-11T09:25:02.602095Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T09:25:02.603898Z",
+        "finished_at": "2026-12-11T09:25:43.092155Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T09:25:43.925718Z",
+        "finished_at": "2026-12-11T09:25:45.907117Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

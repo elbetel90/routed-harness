@@ -1,0 +1,142 @@
+{
+    "schema_version": 1,
+    "id": "165a2f59-2b37-4a75-b189-eec42c496c27",
+    "task_name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+    "trial_name": "sigma67__ytmusicapi-909_interfac__GpiDDQG",
+    "trial_uri": "file:///home/qabi/projs/10-academy/routed-harness/jobs/config-a-rest2/sigma67__ytmusicapi-909_interfac__GpiDDQG",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "sigma67__ytmusicapi-909_interface",
+        "ref": "sha256:0ae897d34831274cdc8d8d25139898c0ef06074dc5c72982fac63b3123af9988"
+    },
+    "source": "swe-rebench/swe-rebench-leaderboard",
+    "task_checksum": "30375d64af3679e013b1a8aa5e2862d695bb9db11168fa223ba85e745ee5c5ae",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+            "ref": "sha256:0ae897d34831274cdc8d8d25139898c0ef06074dc5c72982fac63b3123af9988",
+            "overwrite": false,
+            "download_dir": null,
+            "source": "swe-rebench/swe-rebench-leaderboard"
+        },
+        "trial_name": "sigma67__ytmusicapi-909_interfac__GpiDDQG",
+        "trials_dir": "jobs/config-a-rest2",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 5.0,
+        "environment_build_timeout_multiplier": 2.0,
+        "agent": {
+            "name": "runners.routed_pi:RoutedPi",
+            "import_path": null,
+            "model_name": "openrouter/openai/gpt-6-luna",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [
+            "/opt/routed-harness/policy/decisions.jsonl",
+            "/opt/routed-harness/policy/receipt.txt"
+        ],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "152af411-259d-4084-a325-53a846a7b399",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "openai/gpt-6-luna",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 329323,
+        "n_cache_tokens": 294194,
+        "n_output_tokens": 3361,
+        "cost_usd": 0.00901244,
+        "model_usage": {
+            "openrouter/openai/gpt-6-luna": {
+                "n_input_tokens": 329323,
+                "n_cache_tokens": 294194,
+                "n_output_tokens": 3361,
+                "cost_usd": 0.00901244
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T14:15:46.624112Z",
+    "finished_at": "2026-12-11T14:18:14.303185Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T14:15:46.644472Z",
+        "finished_at": "2026-12-11T14:15:59.160605Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T14:15:59.160675Z",
+        "finished_at": "2026-12-11T14:17:03.651710Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T14:17:03.652139Z",
+        "finished_at": "2026-12-11T14:18:07.955460Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T14:18:08.757555Z",
+        "finished_at": "2026-12-11T14:18:10.283262Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}
